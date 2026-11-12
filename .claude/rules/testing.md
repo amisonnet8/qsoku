@@ -4,7 +4,7 @@
 
 開発者の手元環境は**Linux（devcontainer）のみ**。実機のWindowsは無いので、Windows固有の挙動（`pwd -W`のパス形式、シグナルの伝わり方など）はCI（`windows-latest`）でしか確かめられない（2026-09-27に対応済み。以前は「Windowsは対象外」としていたが、方針を改めた）。
 
-**CI（`.github/workflows/`）の対象OSはLinux・macOS・Windows**（`check`ジョブのみ。`race`はLinux・macOSのまま、`shellcheck`・`trivy`・`goreleaser`はLinuxのみのまま。`shellcheck`のジョブは`make hook`も走らせる）。**windows-latestランナーには`make`が無い**（`Makefile`は`sh`前提）ため、`ci.yml`の`check (windows)`・`test (windows)`ステップは、`make check`・`make test`の中身（`go vet`・`golangci-lint run`・`go test`）を直接呼ぶ
+**CI（`.github/workflows/`）の対象OSはLinux・macOS・Windows**（`check`ジョブのみ。`race`はLinux・macOSのまま、`shellcheck`・`trivy`・`goreleaser`はLinuxのみのまま）。**windows-latestランナーには`make`が無い**（`Makefile`は`sh`前提）ため、`ci.yml`の`check (windows)`・`test (windows)`ステップは、`make check`・`make test`の中身（`go vet`・`golangci-lint run`・`go test`）を直接呼ぶ
 
 | 対象 | 進め方 |
 | :--- | :--- |
@@ -14,8 +14,7 @@
 | `docs/reference/`・`README.md`・`docs/examples/README.md`の実行例 | 手で書かない。`$ qsoku ...`の直前に`<!-- qsoku:example dir=<fixture> ... -->`を置くと、`e2e/examples_test.go`が実際にビルドしたqsokuで実行し、`make docs-examples`が出力を文書へ書き込む（`docs/reference/README.md`参照）。対象文書は`e2e/examples_test.go`の`documentPairs`。比較だけなら`make test`が実施 |
 | `docs/examples/`のqsokufile | 実行はしない（`go`・`npm`など、このリポジトリに無いツールを呼ぶため）。`e2e/run_test.go`の`TestDocsExamplesQsokufilesParse`が、各ディレクトリで`qsoku .list`が成功すること（解析できること）だけを確かめる |
 | 依存の脆弱性・ライセンス | `trivy`（`trivy.yaml`） |
-| シェルスクリプト | `shellcheck`（追跡中の`*.sh`・`*.bash`のみ） |
-| bcuzを強制するフック（`.claude/hooks/require-bcuz.sh`） | `make hook`（`require-bcuz.test.sh`の判定の表。偽の`bcuz`を`PATH`に置くので、bcuzが無くても動く。`jq`が要る） |
+| シェルスクリプト | `shellcheck`（追跡中の`*.sh`・`*.bash`と`.githooks/`のフックのみ） |
 
 ## 実装後の動作確認
 
@@ -25,7 +24,6 @@
 - 並行性・排他制御に関わる変更は`make race`も通す
 - 依存を足したら`make trivy`（既知の脆弱性・ライセンス）を通す
 - シェルスクリプトを足したら`make shellcheck`を通す（`git add`してから走らせる。追跡中のものだけが対象）
-- `.claude/hooks/require-bcuz.sh`を変えたら`make hook`を通す（判定を変えたら、`require-bcuz.test.sh`の表も同じ変更の中で直す）
 - ビルド確認に加えて、実際に`qsoku`コマンド（`make build`が作る`./qsoku`）を打って確かめること
 - `qsokufile`のコマンドを実行するテストは、**本物の`sh`**で動かす（sh実行を模したものに置き換えない）
 
@@ -37,18 +35,18 @@
   - **件数より中身で比べる**（名前の一覧など）。件数は数え間違えても気づきにくく、落ちたときに何が違うか分からない
   - テストが落ちたときは、実装と期待値のどちらが誤りかを先に確かめる
   - 「〇〇と同じ書式・動き」と仕様にあるものは、その本家を道具として使って期待値を求める（gitignore の書式なら`git check-ignore`。パスに末尾の`/`を付けて聞くと、ディレクトリそのものの判定が本来と変わることがある。付けずに聞く）
-- **表の形の行（行末のコメント、map の値）を手で桁揃えしない。** gofmt が揃え方を決めるので、`make lint`が`File is not properly formatted (gofmt)`で落ちる。書いたら`make fmt`で整形してから`make check`する（整形ツールが書いた変更は、テープに理由なしで載るが、それでよい）
+- **表の形の行（行末のコメント、map の値）を手で桁揃えしない。** gofmt が揃え方を決めるので、`make lint`が`File is not properly formatted (gofmt)`で落ちる。書いたら`make fmt`で整形してから`make check`する
 - **gitを使うテストは、開発者の設定の影響を受けないようにする。** `HOME`と`GIT_CONFIG_GLOBAL`を一時ディレクトリに向け、`user.name`・`user.email`はテストの中で決める（`t.Setenv`）
 - **Goのソースに、見えない文字（ゼロ幅、U+2028・U+2029、結合文字、文字の向きを変える制御文字、そのほかの制御文字）をそのまま書かない。** 書き込みの途中で本物の文字に置き換わると、見た目では気づけない不具合になる
   - **UTF-8 のバイトのエスケープで書く**（U+2028 なら`\xe2\x80\xa8`）。何の文字かは、コメントかテストの名前に残す。バイトのエスケープは文字列リテラルの中でだけ使える（rune リテラルには使えない）
-  - **バックスラッシュと`u`で始まる、コードポイントのエスケープは使わない。** srwrの`edit`・`new`の引数はJSONで渡るので、そう書くと引数の段階で本物の文字になって届く（U+2028・U+2029・U+0301・U+200Dで実測）
+  - **バックスラッシュと`u`で始まる、コードポイントのエスケープは使わない。** ファイルを書く道具の引数はJSONで渡るので、そう書くと引数の段階で本物の文字になって届く（srwrの`edit`・`new`で、U+2028・U+2029・U+0301・U+200Dで実測。`Edit`・`Write`の引数もJSON）
   - 書いたあとに`grep -P '[\x{2028}\x{2029}\x{200D}\x{0301}]'`で、本物の文字が無いことを確かめる。`make lint`（staticcheckのST1018）が見つけるのは書式文字だけ
 
 ## 壊して確かめる（mutation-check）
 
 通るだけのテストは、効いているとは限らない。実装を1か所ずつ壊して、テストが落ちるかを見る。手順・道具（`mutants/`）・仕様の変異の一覧（`spec.txt`）は、Skill`mutation-check`（`.claude/skills/mutation-check/`）にある。生き残った変異は、握りつぶさずに読み、テストを足すか、同じ意味だと理由を書いて残す。
 
-- **作業ツリーではなく、写しで壊す。** `$TMPDIR`に写しを作り（書き方は Skill の手順1）、その中で変異を入れる。作業ツリーをBashで書き換えると、srwrのテープに理由のない`external`が残り、戻し忘れの心配もある。足したテストは、写しへコピーしてから同じ変異をもう一度入れ、落ちることを確かめる
+- **作業ツリーではなく、写しで壊す。** `$TMPDIR`に写しを作り（書き方は Skill の手順1）、その中で変異を入れる。作業ツリーをBashで書き換えると、戻し忘れの心配がある。足したテストは、写しへコピーしてから同じ変異をもう一度入れ、落ちることを確かめる
 - **パッケージ自身のテストで生き残ったものは、全テスト（`go test ./...`。e2eがあれば、それも含む）でもう一度回す。** CLIの出力の変異は、e2eが捕まえることが多い
 - **見落としやすい形**：整える処理（書き出しの整形など）を通して比べるテストは、手前の誤り（読み込みで空白を残す、など）を隠す。整える処理がもう一度直すため。読み込んだ結果そのものを比べる。期待値が偶然一致することもある（境目ちょうどの例を足す）
 - **意味が同じなので残した変異**（2026-10-23に回したもの）：
@@ -91,7 +89,7 @@
 - **Trivy自身の版は固定しない**（`mtqg rule` `8c5d88cf`）。手元は`postCreate.sh`がaptの最新を入れ、CIは`aquasecurity/setup-trivy`の`version: latest`。手元とCIで版が食い違わないようにするため。落ちたら更新する
 - Trivyは脆弱性データベースの取得に通信が要る（devcontainerのBashサンドボックスを使う場合は下記「Bashサンドボックスの落とし穴」参照）
 - シェルスクリプトは最小限にする。込み入った処理はGoで書く
-- `make shellcheck`は`git ls-files '*.sh' '*.bash'`で追跡中のものを列挙してShellCheckにかける
+- `make shellcheck`は`git ls-files '*.sh' '*.bash' '.githooks/*'`で追跡中のものを列挙してShellCheckにかける。git のフック（`.githooks/pre-commit`）は拡張子が無いので、ディレクトリで拾う
 - `go get`で依存を足したら、必ずTrivyを通す。依存は原則Go標準ライブラリと`golang.org/x/`だけ（`CLAUDE.md`）
 - シェルスクリプトのコメント行を、行頭が小文字の`# shellcheck`で始まる文にしない（ShellCheckがインラインディレクティブとして誤解釈し、SC1072/SC1073でパースが止まる）
 - **`postCreate.sh`の中で`. /etc/os-release`をsourceしない。** ShellCheckのSC1091（追えない形で指定されたファイル）が情報の水準で報告され、終了コードが0でなくなる。ディストリビューションの版は`lsb_release -rs`で取る
@@ -122,7 +120,6 @@
 - **許可リストに無いものに当たったら、自分で回り道を探し続けない。** `.claude/rules/working-with-human.md` 2章の形で、何をどこに足すかを短く頼む
 - **`git fetch`・`git pull`と`gh pr create`には`github.com`・`api.github.com`への許可が要る**
 - **`sudo`は、サンドボックスの中では承認しても失敗する。** サンドボックスのuidの付け替え（特権の無いユーザー名前空間）で、本来rootが持つファイルがnobodyの持ち物に見え、`sudo`自身の所有者の確認に落ちる。`sudo`が要るときは、人間のターミナルで動かすよう頼む（`.claude/rules/working-with-human.md` 2章）
-- **`srwr init`は、書き換えるものがあるときは、サンドボックスの中では`.mcp.json`・`.claude/settings.json`を置き換えられない（書き換えが無ければ動く。設定はこのリポジトリに入っているので、ふだんは動かさなくてよい）**（一時ファイルを`rename`する先が書き込み保護で、`device or resource busy`。`.srwr/`の鍵だけが先にできる）。人間のターミナルで動かす（`.claude/rules/srwr-usage.md`「落とし穴」）。`srwr view`は`~/.cache/srwr`に書くので、同じく人間のターミナルで動かす
 - **作業ディレクトリ直下に`.bashrc`・`.gitconfig`・`.claude/agents`などのダミーファイルが`git status`の未追跡ファイルとして現れることがある。** `ls -la`で見ると`/dev/null`相当のキャラクタデバイス（`crw-rw-rw-`）で、本来ホームディレクトリ側を指すはずのサンドボックスの書き込み保護パスが、作業ディレクトリ基準で解決されてしまったものと見られる。中身は空。`.gitignore`のドットエントリのホワイトリスト（`/.*`を無視して追跡中のものだけ`!`で戻す、2026-10-01）で`git status`には出なくなった。**新しく追跡するドットファイル・ドットディレクトリを足すときは、`.gitignore`に`!`行を足すこと**（足し忘れると`git add`が無視される）。qsoku・mtqgの実装のどちらにも起因しない、サンドボックス機構側の挙動
 
 ## GitHub Actions CIの落とし穴

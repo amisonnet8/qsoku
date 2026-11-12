@@ -11,7 +11,6 @@ qsoku/
 ◯ CLAUDE.md               プロジェクトルール（参照先の案内、mtqgでの記録の使い分け）
 ◯ LICENSE                 MIT
 ◯ .gitignore
-◯ .srwrignore             srwrがテープに記録しないファイル（`.mtqg/`・`.bcuz/`・生成物）
 ◯ .gitattributes          `* text=auto eol=lf`（Windowsでの改行コード変換による誤検知を防ぐ）
 ◯ .golangci.yaml          lintの設定
 ◯ trivy.yaml               依存の脆弱性・ライセンス検査の設定
@@ -25,7 +24,7 @@ qsoku/
                             後に外した（人間の判断）
 ◯ qsokufile                Makefileの主なターゲットを写した見本（`build`・`fmt`・`vet`・
                             `lint`・`test`・`check`・`e2e`・`docs-examples`・`race`・`trivy`・
-                            `shellcheck`・`hook`・`goreleaser-check`）。**このリポジトリ自身の開発には
+                            `shellcheck`・`goreleaser-check`）。**このリポジトリ自身の開発には
                             使わない**（実開発は引き続き`make`。CLAUDE.md・testing.md）。
                             `test`は看板READMEのデモGIFが依存する`(cd //; go test ./...)`の
                             まま（Makefileの`unit`相当。名前がMakefile側のe2eターゲットと
@@ -36,13 +35,12 @@ qsoku/
 ◯ .mtqg/                   mtqgの記録（journal.jsonl・SCHEMA.md・version・
                             .gitattributes・.gitignore）。`.local/`はコミットされない
                             （マシンごとのロック・一時ファイル。`.claude/rules/mtqg-usage.md`）
-◯ .bcuz/                   bcuzの記録（`history.jsonl`）。`postCreate.sh`が`bcuz --init`で作る。
-                            **コミットする**（`merge=union`。`.claude/rules/bcuz-usage.md`）
 ◯ .crube/                  このリポジトリのファイルの説明（crube。`structure.txt`は英語、
                             `structure_ja.txt`は日本語、`ignore`は`.gitignore`に合わせて手で保つ）。
                             **コミットする**（`.claude/rules/crube-usage.md`）
-◯ .srwr/                   srwrの鍵・ロック・テープ（最初のhook・MCPの呼び出しでできる）。
-                            **閉じた`tapes/*.gz`だけコミットする**（`.claude/rules/srwr-usage.md`）
+◯ .fnaze/changes/          コミットごとの説明（fnaze。`.claude/rules/fnaze-usage.md`）。**コミットする**
+◯ .githooks/               git のフック（`pre-commit`：説明の無いコミットを止める。
+                            `core.hooksPath`は`postCreate.sh`が設定する）
 ◯ docs/
 ◯ ├── assets/               看板READMEが使う画像。`logo.svg`（手書きのSVG。
 ◯ │                          `@media (prefers-color-scheme: dark)`を埋め込み、ラスター画像は
@@ -100,15 +98,15 @@ qsoku/
 ◯                            `documentPairs`。mtqgの`e2e/examples_test.go`の簡素化版）
 ◯ └── testdata/examples/     ↑の例が使うfixture（言語非依存。英日どちらの文書からも参照）
 ◯ .devcontainer/           devcontainer.json・devcontainer-lock.json（featureの版。コミットする）・
-                            postCreate.sh。srwr・bcuz・crube・goreleaserのインストール（`@latest`）と
-                            `bcuz --init`、golangci-lint（`@latest`）、mtqgのインストール
+                            postCreate.sh。crube・fnaze・goreleaserのインストール（`@latest`）、
+                            `.fnaze/`（`fnaze init`）と`core.hooksPath`、golangci-lint（`@latest`）、mtqgのインストール
                             （v1タグ公開後は`@latest`。2026-09-29）、qsoku自身のインストール（ローカルソース
                             から`go install ./cmd/qsoku`。mtqg自身のdevcontainerと同じ
                             やり方。2026-09-29）。`shells=(bash zsh fish pwsh)`の各シェルに、
                             qsokuのシェル連携（`.bashrc`・`.zshrc`・`config.fish`・pwshの
                             `$PROFILE`に`qsoku .shell <shell>`。リポジトリ直下のqsokufileは
                             あくまで見本で実開発はmakeのまま——動作確認・dogfooding目的）と、
-                            bcuz・crube・mtqg・srwrの補完を入れる。
+                            crube・fnaze・mtqgの補完を入れる。
                             gh・pwshはdevcontainer.jsonの公式feature（`github-cli`・
                             `powershell`、2026-10-01にaptの手動インストールから置換）。
                             末尾で`settings.json`の`sandbox.filesystem.allowWrite`の全パスを
@@ -116,9 +114,9 @@ qsoku/
                             bindマウント式で、無いパスを新しく掘れないため。2026-09-30に
                             trivyだけ、2026-10-01に全パスへ一般化）。bwrap・socatが無ければ
                             入れる（サンドボックスが黙って無効になるのを防ぐ）
-◯ .mcp.json                mtqg・srwrとcrube（英語の`crube`・日本語の`crube-ja`）のMCPサーバーの
+◯ .mcp.json                mtqg・crube・fnazeのMCPサーバーの
                             起動設定。mtqgの分は`mtqg init --agent claude-code`が作った（2026-09-25）。
-                            srwrの分は`srwr init`が書くものと同じ（2026-10-15）。crubeの分は手で
+                            crube（1つだけで、言語は道具の引数`lang`）・fnazeの分は手で
                             足した。どれも`.claude/settings.json`の`enabledMcpjsonServers`で有効にする
 ◯ .github/workflows/
 ◯ ├── ci.yml                 CI（check・race・shellcheck・trivy・goreleaser
@@ -126,8 +124,7 @@ qsoku/
 ◯ │                            checkはLinux・macOS・Windowsの3OS、raceは
 ◯ │                            Linux・macOS、shellcheck・trivy・goreleaserは
 ◯ │                            Linuxのみ（Windowsは2026-09-27に対象に加えた）。
-◯ │                            shellcheckのジョブは`make hook`（bcuzを強制する
-◯ │                            フックの判定の表）も走らせる。Trivyは版を固定しない
+◯ │                            Trivyは版を固定しない
 ◯ │                            （setup-trivyの`version: latest`）
 ◯ │                            release.ymlから`workflow_call`でも呼ばれる
 ◯ └── release.yml            v*タグのpushだけで動く。ci.ymlを呼んで検査してから、
@@ -141,17 +138,13 @@ qsoku/
 ◯                            （2026-09-25）が`env`（記録者の自動設定）・`SessionStart`／
 ◯                            `Stop`フック（`mtqg hook claude-code`。`mtqg context`の自動
 ◯                            読み込みと、記録漏れがあれば終了時に促す）を足した
-◯                            （2026-10-15、fleet-sync）srwrの厳格モード（`Edit`・`Write`などの
-◯                            deny、`mcp__srwr__*`のallow、`PostToolUse`の`srwr hook`）と、
-◯                            bcuzを強制する`PreToolUse`フック（`require-bcuz.sh`）を足した
 ◯ ├── rules/                 このファイルを含む、育てていくルール
-◯ ├── skills/                commit-with-tape：テープを閉じてコミットする手順。mutation-check：
+◯ ├── skills/                mutation-check：
 ◯                            壊して確かめる手順と、変異の道具`mutants/`（別の Go モジュール）・
 ◯                            仕様の変異の一覧`spec.txt`
-◯ └── hooks/                 build.sh：srwrの`edit`・`new`で`.go`・`go.mod`・`go.sum`を
-◯                            変えたあと`make build`する。require-bcuz.sh：`bcuz`を通さない
-◯                            Bashのコマンドを断る（判定の表は`require-bcuz.test.sh`、`make hook`）。
-◯                            crube-untracked.sh：srwr の new のあとに未説明を知らせる
+◯ └── hooks/                 build.sh：`Edit`・`Write`で`.go`・`go.mod`・`go.sum`を
+◯                            変えたあと`make build`する。crube-untracked.sh：Write のあとに
+◯                            未説明を知らせる（Claude Code のフック。git のフックは`.githooks/`）
 ```
 
 ## `docs/`の4つの違い（迷いやすいので明記）
@@ -175,12 +168,10 @@ qsoku/
 
 - **`tools/licenses/`**: 配布物に同梱する依存のライセンス文を集める（`.claude/rules/distribution.md`）。`go run ./tools/licenses <出力先> <main パッケージ>`。`TestRun`は`./cmd/qsoku`の一覧
 - **`.claude/skills/mutation-check/mutants/`**: 変異の道具。`go.mod`を持つ別のモジュールなので、`make check`（`./...`）の対象に入らない。変えたら、そのディレクトリで整形・vet・テストを通す（Skill の「気をつけること」）
-- **`.mcp.json`**: `mtqg mcp`と`srwr mcp`（MCPサーバー）の配線。`mtqg init --agent claude-code`・`srwr init`が書くものと同じ。その後ろに、crubeのMCPサーバー（`crube mcp --allow-write`。`crube-ja`は`CRUBE_LANG=ja`）を手で足している（`.claude/rules/crube-usage.md`）
-- **`.crube/`**: このリポジトリのファイルとディレクトリの説明（`.claude/rules/crube-usage.md`）。**コミットする**（`.gitignore`の`!/.crube/`）。閉じたテープ（`*.tape.jsonl.gz`）は、説明を付けず`.crube/ignore`で外す（パターンのエントリにすると、最初のテープを閉じるまで何にも当たらず`orphan`になり、無ければ新しいテープが`untracked`になるため）。`ignore`は`.gitignore`を手で写したもの（crube は`.gitignore`を読まない）
-- **`.bcuz/`**: bcuzが`.bcuz/history.jsonl`に追記する、コマンドの実行の記録（`.claude/rules/bcuz-usage.md`）。**コミットする**（`.gitignore`の`!/.bcuz/`）。行を足すだけなので、`.gitattributes`の`merge=union`で、マージしても両側の行が残る。コミットの前に`git add .bcuz/history.jsonl`する（`git commit`は`bcuz`を通さない）。秘密をコマンドに書かない（記録に残る）。中のファイルは直接編集しない。`.srwrignore`でテープにも載せない
-- **`.claude/hooks/require-bcuz.sh`**: Bashツールのコマンドを、`bcuz`を通っていなければ実行前に断る`PreToolUse`フック。判定の表は`require-bcuz.test.sh`（`bash .claude/hooks/require-bcuz.test.sh`）。判定を変えたら、テストの表も同じ変更の中で直す
-- **`.srwr/`**: 最初のhook・MCPの呼び出しで、srwrが作る（`srwr init`でも作られる。鍵`key`・`lock`・`active`・`tapes/`・`init-backup/`）。**コミットするのは閉じて圧縮したテープ`tapes/*.tape.jsonl.gz`だけ**。書き込み中の生のテープ`*.tape.jsonl`は`.gitignore`で対象外（閉じると`.gz`に置き換わり、生のままコミットすると「削除＋追加」の差分が出るため）。鍵は共有しない。リポジトリには鍵を入れない（鍵をプロジェクトごとに別にするため）
-- **`.srwrignore`**: テープに記録しないファイル（`.gitignore`と同じ書き方）。生成物や巨大なファイルはここに足す。`.env`・`*.pem`・`*.key`などはsrwrが元から外す
+- **`.mcp.json`**: `mtqg mcp`（MCPサーバー）の配線。`mtqg init --agent claude-code`が書くものと同じ。その後ろに、crubeのMCPサーバー（`crube mcp --allow-write`。1つだけで、言語は道具の引数`lang`）を手で足している（`.claude/rules/crube-usage.md`）。最後に、fnazeのMCPサーバー（`fnaze mcp --allow-write`。1つだけ）を足している（`.claude/rules/fnaze-usage.md`）
+- **`.crube/`**: このリポジトリのファイルとディレクトリの説明（`.claude/rules/crube-usage.md`）。**コミットする**（`.gitignore`の`!/.crube/`）。`ignore`は`.gitignore`を手で写したもの（crube は`.gitignore`を読まない）。ただし、`.fnaze/changes/`の説明のファイルは、説明を付けず`ignore`でだけ外す（パターンのエントリにすると、最初の`fnaze new`まで何にも当たらず`orphan`になるため）
+- **`.fnaze/`**: コミットごとの説明を fnaze で書き、そのコミットに入れる（`.claude/rules/fnaze-usage.md`）。**コミットする**（`.gitignore`の`!/.fnaze/`）。`.devcontainer/postCreate.sh`が無ければ`fnaze init`で作る
+- **`.githooks/`**: 追跡する git のフック。`.git/hooks/`は git に乗らないので、ここに置いて`core.hooksPath`で指す（`.devcontainer/postCreate.sh`）。`pre-commit`は fnaze の`docs/examples/pre-commit`と、先頭のコメントのほかは同じ中身
 - **`.devcontainer/devcontainer-lock.json`**: コンテナのビルドで自動で作られる。**コミットする**（この版のfeatureでテストなどが通った証明になる）。featureを新しくしたいときは、lockを消してビルドし直し、新しいlockをコミットする
 - **`.gitignore`のドットファイル**: ルート直下のドットファイル・ドットディレクトリは**許可リスト方式**（`/.*`を無視し、追跡するものだけ`!`で戻す。`.claude/`の中は`/.claude/*`を無視して`settings.json`・`rules/`・`skills/`・`hooks/`だけ戻す）。サンドボックスが作業ディレクトリ直下に出すダミーファイルを`git add -A`で混ぜないため（`.claude/rules/testing.md`）。**追跡するドットファイルを新しく足すときは、`.gitignore`に`!`の行を足すこと**。足さないと`git add`が無視する
 - **VSCodeの設定**: `.devcontainer/devcontainer.json`の`customizations.vscode`に置く（拡張と設定を1か所にまとめる）。`.vscode/`は作らない

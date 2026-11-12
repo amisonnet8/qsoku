@@ -1,0 +1,45 @@
+# Replace srwr and bcuz with fnaze, following the shared rule changes
+.bcuz/	Remove bcuz's command record: commands are no longer run through bcuz
+.claude/
+	hooks/
+		build.sh	Run on Edit / Write / MultiEdit (file_path) instead of srwr's edit / new
+		crube-untracked.sh	Run after Write and pass the language with --lang instead of CRUBE_LANG
+		require-bcuz.sh	Remove the hook that forced Bash commands through bcuz
+		require-bcuz.test.sh	Remove the decision table of the removed bcuz hook (make hook)
+	rules/
+		bcuz-usage.md	Remove the bcuz rule: bcuz is no longer used
+		crube-usage.md	One crube MCP server; always pass the language with lang / --lang
+		directory-structure.md	Drop .srwr/, .bcuz/ and commit-with-tape; add .fnaze/ and .githooks/
+		fnaze-usage.md	Add how to write each commit's description with fnaze
+		mtqg-usage.md	Follow the tool list: fnaze instead of srwr and bcuz
+		qsoku-usage.md	Drop bcuz and make hook; shellcheck also covers .githooks/
+		srwr-usage.md	Remove the srwr rule: files are changed with Edit / Write again
+		testing.md	Drop make hook and srwr; shellcheck covers .githooks/
+		working-with-human.md	Drop the srwr init stumble and the srwr pitfalls reference
+	settings.json	Remove srwr's strict mode and the bcuz hook; enable crube (one server) and fnaze
+	skills/
+		commit-with-tape/	Remove the skill that closed srwr's tape before a commit
+		mutation-check/
+			SKILL.md	Drop bcuz and srwr from the steps
+.crube/
+	ignore	Follow .gitignore: drop .srwr/ and .bcuz/, add .fnaze/ and .githooks/
+	structure.txt	Describe the removed and added files (crube set / rm)
+	structure_ja.txt	Describe the removed and added files (crube set / rm)
+.devcontainer/
+	devcontainer.json	Drop the srwr-view extension
+	postCreate.sh	Install fnaze instead of srwr and bcuz, run fnaze init and point core.hooksPath at .githooks
+.gitattributes	Drop merge=union for the removed .bcuz/history.jsonl
+.githooks/
+	pre-commit	Add the pre-commit hook that requires a fnaze description in each commit
+.github/
+	workflows/
+		ci.yml	Drop the make hook step
+.gitignore	Track .fnaze/ and .githooks/ instead of .srwr/, .bcuz/ and .srwrignore
+.mcp.json	Remove the srwr and crube-ja servers; add fnaze
+.mtqg/
+	journal.jsonl	Edit rule 8c5d88cf, delete the srwr / bcuz rules, add rule 612ed845 and memo aa0ef8a9 (mtqg)
+.srwr/	Remove srwr's closed tapes: file edits are no longer recorded by srwr
+.srwrignore	Remove srwr's ignore file
+CLAUDE.md	Drop srwr and bcuz, add fnaze, one crube server, and the rule for documents that disagree with the code
+Makefile	Drop the hook target; shellcheck also checks .githooks/
+qsokufile	Follow the Makefile: drop hook, shellcheck also checks .githooks/

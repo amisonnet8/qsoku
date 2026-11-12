@@ -1,7 +1,7 @@
 # Entry points for building and checking qsoku (.claude/rules/testing.md).
 # The recipes assume a POSIX shell (Git Bash on Windows).
 
-.PHONY: build fmt vet lint unit check test docs-examples race trivy shellcheck hook goreleaser-check
+.PHONY: build fmt vet lint unit check test docs-examples race trivy shellcheck goreleaser-check
 
 # Compile every package first: a package that cmd/qsoku does not import yet
 # would otherwise be skipped, and so would its build errors.
@@ -50,11 +50,7 @@ trivy:
 	trivy fs --config trivy.yaml .
 
 shellcheck:
-	git ls-files '*.sh' '*.bash' | xargs -r shellcheck
-
-# The decision table of the hook that forces commands through bcuz (needs jq).
-hook:
-	bash .claude/hooks/require-bcuz.test.sh
+	git ls-files '*.sh' '*.bash' '.githooks/*' | xargs -r shellcheck
 
 # Validates .goreleaser.yaml and does a real build of every release target
 # (distribution.md), without publishing anything (--skip=publish) or

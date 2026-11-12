@@ -1,13 +1,8 @@
-.bcuz/	bcuz を通して動かしたコマンドの記録（コミットする）
-	history.jsonl	1コマンド1行の JSON：いつ・なぜ・何を・終了コード
 .claude/	リポジトリで共有する Claude Code の設定
 	hooks/	Claude Code が道具の前後に動かすフック
-		build.sh	srwr の edit・new で .go・go.mod・go.sum を変えたあと make build を動かし、失敗を Claude に返す
-		crube-untracked.sh	srwr の new でファイルを作ったあと、説明の無いパスを言語ごとに Claude に知らせる
-		require-bcuz.sh	bcuz を通さない Bash のコマンドを断る PreToolUse フック
-		require-bcuz.test.sh	require-bcuz.sh が通す・断るコマンドの表（make hook）
+		build.sh	Edit・Write で .go・go.mod・go.sum を変えたあと make build を動かし、失敗を Claude に返す
+		crube-untracked.sh	Write でファイルを作ったあと、説明の無いパスを言語ごとに Claude に知らせる
 	rules/	このリポジトリで作業するときのルール（日本語）。いつ読むかは CLAUDE.md にある
-		bcuz-usage.md	Bash のコマンドを bcuz で動かす方法と、秘密をコマンドに書かないこと
 		crube-usage.md	crube の使い方：MCP と CLI、場所の探し方、両方の言語の説明の保ち方
 		datetime.md	日時の扱い：UTC で持ち、表示だけ利用者のタイムゾーンに直す
 		directory-structure.md	ファイルの置き場所と、リポジトリの構成
@@ -16,13 +11,11 @@
 		mtqg-usage.md	mtqg でメモ・todo・質問・不具合・決まり事を記録する方法
 		naming.md	命名規則（決まったら書く）
 		qsoku-usage.md	このリポジトリの開発は qsoku でなく make：make の名前の一覧と、見本の qsokufile
-		srwr-usage.md	ファイルは srwr だけで変える（厳格モード）こと、テープの閉じ方
 		testing.md	テスト方針と、サンドボックス・OS ごとの CI の落とし穴
 		working-with-human.md	人間への頼み方：小さなつまずき、確認、見え方の了承
+		fnaze-usage.md	fnaze の使い方：コミットごとに英語と日本語で説明を書く手順、pre-commit、落とし穴
 	settings.json	Claude Code の許可・サンドボックス・フック（人間が管理する）
 	skills/	Claude Code のスキル
-		commit-with-tape/	スキル：srwr のテープを閉じてコミットする
-			SKILL.md	スキルの手順
 		mutation-check/	スキル：実装をわざと壊して、テストが気づくか確かめる
 			SKILL.md	スキルの手順
 			spec.txt	プロジェクトの仕様の約束を1つずつ壊す変異の一覧（仕様の言葉で書く。最初は空）
@@ -33,12 +26,11 @@
 .devcontainer/	開発用のコンテナ
 	devcontainer-lock.json	コンテナを作ったときの feature の版
 	devcontainer.json	コンテナの定義と VS Code の設定
-	postCreate.sh	道具（Trivy・golangci-lint・mtqg・srwr・bcuz・crube・goreleaser・qsoku 自身）を入れ、bash・zsh・fish・pwsh を配線する
-		| シェルは shells=(...) で決める。各シェルに、見本の qsokufile 向けの qsoku のシェル連携と、bcuz・crube・mtqg・srwr の補完を入れる。
-		| .claude/settings.json のサンドボックスの allowWrite のパスを先に作り、bwrap・socat が無ければ入れる。
+	postCreate.sh	道具（Trivy・golangci-lint・mtqg・crube・fnaze・goreleaser・qsoku 自身）を入れ、bash・zsh・fish・pwsh を配線する
+		| シェルは shells=(...) で決める。各シェルに、見本の qsokufile 向けの qsoku のシェル連携と、crube・fnaze・mtqg の補完を入れる。.fnaze/ を作り（fnaze init）、git のフックを .githooks/ に向ける。
 .github/	GitHub の設定
 	workflows/	GitHub Actions のワークフロー
-		ci.yml	CI：Linux・macOS・Windows の check と e2e、race、shellcheck と make hook、Trivy、make goreleaser-check
+		ci.yml	CI：Linux・macOS・Windows の check と e2e、race、shellcheck、Trivy、make goreleaser-check
 			| Windows には make が無いので、make check・make test の中身を直接呼ぶ。release.yml からも呼ばれる（workflow_call）。
 		release.yml	タグで動くリリース。ci.yml を通してから、goreleaser の配布物を Release に添付して公開する
 .mtqg/	mtqg の作業記録：メモ・todo・質問・不具合・用語・決まり事
@@ -47,16 +39,11 @@
 	SCHEMA.md	journal.jsonl のデータ形式
 	journal.jsonl	記録そのもの。1件1行の JSON（mtqg からだけ書く）
 	version	mtqg のデータ形式の版
-.srwr/	srwr：AI によるファイル編集のテープ（操作ごとに理由つき）
-	tapes/	閉じたテープ（コミットする）。srwr view で再生できる
-		| 作業のまとまりごとに1本のテープ（圧縮済みの *.tape.jsonl.gz）。
-		| テープは .crube/ignore で crube の対象から外してあり、説明は要らない。
-.gitattributes	改行（すべて LF）と、記録のファイルの merge=union
+.gitattributes	改行（すべて LF）
 .gitignore	git に入れないもの。ルート直下のドットで始まる名前は許可リスト方式
 .golangci.yaml	golangci-lint の設定。internal/ の3層の依存の向きを depguard で強制する
 .goreleaser.yaml	配布物の作り方：実行ファイル、ライセンスつきのアーカイブ、下書きの Release
-.mcp.json	Claude Code に mtqg・srwr と、crube（英語・日本語）の MCP サーバーをつなぐ設定
-.srwrignore	srwr がテープに記録しないファイル
+.mcp.json	Claude Code に mtqg・crube（サーバーは1つで、言語は引数 lang）・fnaze の MCP サーバーをつなぐ設定
 CLAUDE.md	このリポジトリでの Claude Code のルールと、読むべきルールファイルの案内
 LICENSE	MIT ライセンス
 Makefile	qsoku のビルド・検査の入口（make check・make test など）
@@ -165,3 +152,8 @@ tools/	プロジェクトを作るための道具（実行ファイルには組�
 		main.go	実行ファイルに組み込まれるモジュールを go list -deps で求め、ライセンス文を写す
 		main_test.go	テスト。TestRun は qsoku 自身のライセンスの一覧で、依存を足す・外すと落ちる
 			| ほかのテストはどのプロジェクトでも同じ：手元に作ったモジュール（replace で、通信しない）、ライセンスの無いモジュール、出力先の作り直し（前の出力を残さない）、ビルドしたコマンド。
+.fnaze/	コミットごとの説明を fnaze で書いたもの（.claude/rules/fnaze-usage.md）。.devcontainer/postCreate.sh が作る（fnaze init）
+	changes/	説明のファイル。コミット1つにつき組1つ（英語と日本語）
+		| <日時>_<UUID>[_<言語>].txt。fnaze new で作り、fnaze title・set・rm で書く。1つずつに説明を付けても意味が無いので、.crube/ignore で外す
+.githooks/	このリポジトリの git のフック（core.hooksPath。.devcontainer/postCreate.sh が設定する）
+	pre-commit	fnaze の docs/examples/pre-commit：説明のファイルを足さないコミットと、いちばん新しい組を fnaze status --require が報告するコミットを止める
