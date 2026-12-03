@@ -13,7 +13,6 @@
 		qsoku-usage.md	This repository is developed with make, not qsoku: the make targets, and the sample qsokufile
 		testing.md	Test policy, and pitfalls of the sandbox and of CI on each OS
 		working-with-human.md	How to ask people: small blockers, checks, and approval of what users see
-		fnaze-usage.md	Using fnaze: describing each commit in English and Japanese, the pre-commit hook, pitfalls
 	settings.json	Permissions, sandbox and hooks of Claude Code (managed by people)
 	skills/	Skills of Claude Code
 		mutation-check/	Skill: break the code on purpose to see that the tests notice
@@ -26,8 +25,8 @@
 .devcontainer/	Development container
 	devcontainer-lock.json	Versions of the features the container was built with
 	devcontainer.json	Container definition and VS Code settings
-	postCreate.sh	Installs the tools (Trivy, golangci-lint, mtqg, crube, fnaze, goreleaser, qsoku itself) and wires bash, zsh, fish and pwsh
-		| The shells are listed in shells=(...). For each: qsoku's shell integration for the sample qsokufile, and the completion of crube, fnaze and mtqg. Also makes .fnaze/ (fnaze init) and points git at .githooks/.
+	postCreate.sh	Installs the tools (Trivy, golangci-lint, mtqg, crube, goreleaser, qsoku itself) and wires bash, zsh, fish and pwsh
+		| The shells are listed in shells=(...). For each: qsoku's shell integration for the sample qsokufile, and the completion of crube and mtqg.
 .github/	GitHub settings
 	workflows/	GitHub Actions workflows
 		ci.yml	CI: check and e2e on Linux, macOS and Windows; race; shellcheck; Trivy; make goreleaser-check
@@ -43,7 +42,7 @@
 .gitignore	Files kept out of git; dot entries in the root are an allowlist
 .golangci.yaml	golangci-lint settings, including depguard for the direction of the three layers of internal/
 .goreleaser.yaml	How the release archives are built: the binaries, the archives with the licenses, and a draft Release
-.mcp.json	MCP servers for Claude Code: mtqg, crube (one server, the language passed as lang) and fnaze
+.mcp.json	MCP servers for Claude Code: mtqg and crube (one server, the language passed as lang)
 CLAUDE.md	Rules for Claude Code in this repository, and the rule files to read
 LICENSE	MIT license
 Makefile	The entry points for building and checking qsoku (make check, make test and so on)
@@ -152,8 +151,3 @@ tools/	Tools for building the project (not built into its command)
 		main.go	Finds the modules linked into the command with go list -deps and copies their licenses
 		main_test.go	Tests; TestRun lists the licenses of qsoku itself, and fails when a dependency is added or dropped
 			| The other tests are shared by every project: modules of their own making (replace, no network), a module with no license, the output directory made again from scratch, and the built command.
-.fnaze/	The description of each commit, written with fnaze (.claude/rules/fnaze-usage.md); made by .devcontainer/postCreate.sh (fnaze init)
-	changes/	The description files, one group per commit, in English and Japanese
-		| <datetime>_<UUID>[_<language>].txt, made by fnaze new and written by fnaze title, set and rm. Left out by .crube/ignore: a description of each one would add nothing.
-.githooks/	The git hooks of this repository (core.hooksPath, set by .devcontainer/postCreate.sh)
-	pre-commit	fnaze's docs/examples/pre-commit: stops a commit that adds no description file, or whose newest group fnaze status --require reports

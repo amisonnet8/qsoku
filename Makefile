@@ -50,7 +50,7 @@ trivy:
 	trivy fs --config trivy.yaml .
 
 shellcheck:
-	git ls-files '*.sh' '*.bash' '.githooks/*' | xargs -r shellcheck
+	git ls-files '*.sh' '*.bash' | xargs -r shellcheck
 
 # Validates .goreleaser.yaml and does a real build of every release target
 # (distribution.md), without publishing anything (--skip=publish) or

@@ -22,7 +22,6 @@
 - **`.claude/rules/mtqg-usage.md`** — このリポジトリでのmtqgの使い方（記録者、種類の使い分け、こまめに記録する。下の「記録の使い分け」の詳細）
 - **`.claude/rules/qsoku-usage.md`** — このリポジトリの開発は`make`（`Makefile`が正。名前の一覧、`qsokufile`は見本）。**ビルド・テスト・lintは`go`などを直接打たず、`make <名前>`で実行する**
 - **`.claude/rules/crube-usage.md`** — crubeの使い方（MCPの`crube`とCLI、言語の渡し方、場所の探し方、英語と日本語の説明の保ち方）。**場所を探す前、ファイルを足す・動かす・消す前に読む**
-- **`.claude/rules/fnaze-usage.md`** — fnazeの使い方（コミットごとに、変えたファイルの説明を英語と日本語で書き、一緒にコミットする手順、pre-commit、落とし穴）。**コミットする前に読む**
 - **`.claude/rules/directory-structure.md`** — ディレクトリ構成（今あるものと、まだ無いもの）と、ファイルの置き場所の判断基準。**新しいファイルを追加するときに読む**
 - **`.claude/rules/testing.md`** — テスト方針（開発環境の前提、動作確認の粒度、期待値の決め方、壊して確かめる（Skill`mutation-check`）、Trivy、ShellCheck、`-race`、Windows、Bashサンドボックス・CIの落とし穴）
 - **`.claude/rules/datetime.md`** — 日時の扱い（データは UTC で持ち、表示だけ利用者のタイムゾーンに直す。瞬間で比べる、時計を差し替える）。**日時を保存・表示・比較するコードを書くときに読む**
@@ -81,7 +80,6 @@
 
 - **pushは人間が行う。** Claude Codeはコミットまでで止めること。`git push`は`.claude/settings.json`で拒否（deny）されている
 - 作業の区切りでこまめにコミットしてよい（消してしまったときに戻せるように）
-- **コミットには、そのコミットの説明（fnaze）を入れる。** 説明の無いコミットは、pre-commit（`.githooks/pre-commit`）が止める。`--no-verify`で飛ばさない（`.claude/rules/fnaze-usage.md`）
 - `git reset --hard`・`git clean`は、コミットしていない作業を消すので、使う前に必ず理由を説明すること
 - **コミットの前に`git config user.email`／`user.name`を確かめる。** 正しい値は`65074207+amisonnet8@users.noreply.github.com`／`amisonnet8`（GitHubのプライバシー用noreplyアドレス）。違う値なら、`.git/config`の`[user]`（ローカルの上書き）を疑う。ローカルに設定が無いと、コンテナのglobalの設定（noreplyでないことがある）が使われる
 
@@ -98,8 +96,6 @@
 ビルドの自動フック（`PostToolUse`）が設定されている。`Edit`・`Write`・`MultiEdit`で`.go`・`go.mod`・`go.sum`を変えると`.claude/hooks/build.sh`が`make build`を実行し（直下の`./qsoku`も作り直す）、失敗すると理由がClaude Codeに返る。複数ファイルにまたがる編集の途中は、まだ書いていないファイルを参照して一時的に失敗することがある。
 
 **crubeの配線**：`.mcp.json`に、crubeのMCPサーバーが1つある（`crube`。`crube mcp --allow-write`）。言語は、道具の引数`lang`（CLIは`--lang`）でいつも明示する。`Write`のあとには`.claude/hooks/crube-untracked.sh`が、説明の無いパスを言語ごとに知らせる（止めはしない）。詳細は`.claude/rules/crube-usage.md`。
-
-**fnazeの配線**：`.mcp.json`に、fnazeのMCPサーバーが1つある（`fnaze mcp --allow-write`）。fnaze の道具も、言語を引数で受ける。git のフックは`.githooks/`にあり、`.devcontainer/postCreate.sh`が`core.hooksPath`をそこへ向ける。詳細は`.claude/rules/fnaze-usage.md`。
 
 **既知の制約（2026-09-30、サンドボックス化に伴って判明）：**
 

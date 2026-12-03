@@ -38,9 +38,6 @@ qsoku/
 ◯ .crube/                  このリポジトリのファイルの説明（crube。`structure.txt`は英語、
                             `structure_ja.txt`は日本語、`ignore`は`.gitignore`に合わせて手で保つ）。
                             **コミットする**（`.claude/rules/crube-usage.md`）
-◯ .fnaze/changes/          コミットごとの説明（fnaze。`.claude/rules/fnaze-usage.md`）。**コミットする**
-◯ .githooks/               git のフック（`pre-commit`：説明の無いコミットを止める。
-                            `core.hooksPath`は`postCreate.sh`が設定する）
 ◯ docs/
 ◯ ├── assets/               看板READMEが使う画像。`logo.svg`（手書きのSVG。
 ◯ │                          `@media (prefers-color-scheme: dark)`を埋め込み、ラスター画像は
@@ -98,15 +95,15 @@ qsoku/
 ◯                            `documentPairs`。mtqgの`e2e/examples_test.go`の簡素化版）
 ◯ └── testdata/examples/     ↑の例が使うfixture（言語非依存。英日どちらの文書からも参照）
 ◯ .devcontainer/           devcontainer.json・devcontainer-lock.json（featureの版。コミットする）・
-                            postCreate.sh。crube・fnaze・goreleaserのインストール（`@latest`）、
-                            `.fnaze/`（`fnaze init`）と`core.hooksPath`、golangci-lint（`@latest`）、mtqgのインストール
+                            postCreate.sh。crube・goreleaserのインストール（`@latest`）、
+                            golangci-lint（`@latest`）、mtqgのインストール
                             （v1タグ公開後は`@latest`。2026-09-29）、qsoku自身のインストール（ローカルソース
                             から`go install ./cmd/qsoku`。mtqg自身のdevcontainerと同じ
                             やり方。2026-09-29）。`shells=(bash zsh fish pwsh)`の各シェルに、
                             qsokuのシェル連携（`.bashrc`・`.zshrc`・`config.fish`・pwshの
                             `$PROFILE`に`qsoku .shell <shell>`。リポジトリ直下のqsokufileは
                             あくまで見本で実開発はmakeのまま——動作確認・dogfooding目的）と、
-                            crube・fnaze・mtqgの補完を入れる。
+                            crube・mtqgの補完を入れる。
                             gh・pwshはdevcontainer.jsonの公式feature（`github-cli`・
                             `powershell`、2026-10-01にaptの手動インストールから置換）。
                             末尾で`settings.json`の`sandbox.filesystem.allowWrite`の全パスを
@@ -114,9 +111,9 @@ qsoku/
                             bindマウント式で、無いパスを新しく掘れないため。2026-09-30に
                             trivyだけ、2026-10-01に全パスへ一般化）。bwrap・socatが無ければ
                             入れる（サンドボックスが黙って無効になるのを防ぐ）
-◯ .mcp.json                mtqg・crube・fnazeのMCPサーバーの
+◯ .mcp.json                mtqg・crubeのMCPサーバーの
                             起動設定。mtqgの分は`mtqg init --agent claude-code`が作った（2026-09-25）。
-                            crube（1つだけで、言語は道具の引数`lang`）・fnazeの分は手で
+                            crube（1つだけで、言語は道具の引数`lang`）の分は手で
                             足した。どれも`.claude/settings.json`の`enabledMcpjsonServers`で有効にする
 ◯ .github/workflows/
 ◯ ├── ci.yml                 CI（check・race・shellcheck・trivy・goreleaser
@@ -144,7 +141,7 @@ qsoku/
 ◯                            仕様の変異の一覧`spec.txt`
 ◯ └── hooks/                 build.sh：`Edit`・`Write`で`.go`・`go.mod`・`go.sum`を
 ◯                            変えたあと`make build`する。crube-untracked.sh：Write のあとに
-◯                            未説明を知らせる（Claude Code のフック。git のフックは`.githooks/`）
+◯                            未説明を知らせる
 ```
 
 ## `docs/`の4つの違い（迷いやすいので明記）
@@ -168,10 +165,8 @@ qsoku/
 
 - **`tools/licenses/`**: 配布物に同梱する依存のライセンス文を集める（`.claude/rules/distribution.md`）。`go run ./tools/licenses <出力先> <main パッケージ>`。`TestRun`は`./cmd/qsoku`の一覧
 - **`.claude/skills/mutation-check/mutants/`**: 変異の道具。`go.mod`を持つ別のモジュールなので、`make check`（`./...`）の対象に入らない。変えたら、そのディレクトリで整形・vet・テストを通す（Skill の「気をつけること」）
-- **`.mcp.json`**: `mtqg mcp`（MCPサーバー）の配線。`mtqg init --agent claude-code`が書くものと同じ。その後ろに、crubeのMCPサーバー（`crube mcp --allow-write`。1つだけで、言語は道具の引数`lang`）を手で足している（`.claude/rules/crube-usage.md`）。最後に、fnazeのMCPサーバー（`fnaze mcp --allow-write`。1つだけ）を足している（`.claude/rules/fnaze-usage.md`）
-- **`.crube/`**: このリポジトリのファイルとディレクトリの説明（`.claude/rules/crube-usage.md`）。**コミットする**（`.gitignore`の`!/.crube/`）。`ignore`は`.gitignore`を手で写したもの（crube は`.gitignore`を読まない）。ただし、`.fnaze/changes/`の説明のファイルは、説明を付けず`ignore`でだけ外す（パターンのエントリにすると、最初の`fnaze new`まで何にも当たらず`orphan`になるため）
-- **`.fnaze/`**: コミットごとの説明を fnaze で書き、そのコミットに入れる（`.claude/rules/fnaze-usage.md`）。**コミットする**（`.gitignore`の`!/.fnaze/`）。`.devcontainer/postCreate.sh`が無ければ`fnaze init`で作る
-- **`.githooks/`**: 追跡する git のフック。`.git/hooks/`は git に乗らないので、ここに置いて`core.hooksPath`で指す（`.devcontainer/postCreate.sh`）。`pre-commit`は fnaze の`docs/examples/pre-commit`と、先頭のコメントのほかは同じ中身
+- **`.mcp.json`**: `mtqg mcp`（MCPサーバー）の配線。`mtqg init --agent claude-code`が書くものと同じ。その後ろに、crubeのMCPサーバー（`crube mcp --allow-write`。1つだけで、言語は道具の引数`lang`）を手で足している（`.claude/rules/crube-usage.md`）
+- **`.crube/`**: このリポジトリのファイルとディレクトリの説明（`.claude/rules/crube-usage.md`）。**コミットする**（`.gitignore`の`!/.crube/`）。`ignore`は`.gitignore`を手で写したもの（crube は`.gitignore`を読まない）
 - **`.devcontainer/devcontainer-lock.json`**: コンテナのビルドで自動で作られる。**コミットする**（この版のfeatureでテストなどが通った証明になる）。featureを新しくしたいときは、lockを消してビルドし直し、新しいlockをコミットする
 - **`.gitignore`のドットファイル**: ルート直下のドットファイル・ドットディレクトリは**許可リスト方式**（`/.*`を無視し、追跡するものだけ`!`で戻す。`.claude/`の中は`/.claude/*`を無視して`settings.json`・`rules/`・`skills/`・`hooks/`だけ戻す）。サンドボックスが作業ディレクトリ直下に出すダミーファイルを`git add -A`で混ぜないため（`.claude/rules/testing.md`）。**追跡するドットファイルを新しく足すときは、`.gitignore`に`!`の行を足すこと**。足さないと`git add`が無視する
 - **VSCodeの設定**: `.devcontainer/devcontainer.json`の`customizations.vscode`に置く（拡張と設定を1か所にまとめる）。`.vscode/`は作らない

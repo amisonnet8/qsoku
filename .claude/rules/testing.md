@@ -14,7 +14,7 @@
 | `docs/reference/`・`README.md`・`docs/examples/README.md`の実行例 | 手で書かない。`$ qsoku ...`の直前に`<!-- qsoku:example dir=<fixture> ... -->`を置くと、`e2e/examples_test.go`が実際にビルドしたqsokuで実行し、`make docs-examples`が出力を文書へ書き込む（`docs/reference/README.md`参照）。対象文書は`e2e/examples_test.go`の`documentPairs`。比較だけなら`make test`が実施 |
 | `docs/examples/`のqsokufile | 実行はしない（`go`・`npm`など、このリポジトリに無いツールを呼ぶため）。`e2e/run_test.go`の`TestDocsExamplesQsokufilesParse`が、各ディレクトリで`qsoku .list`が成功すること（解析できること）だけを確かめる |
 | 依存の脆弱性・ライセンス | `trivy`（`trivy.yaml`） |
-| シェルスクリプト | `shellcheck`（追跡中の`*.sh`・`*.bash`と`.githooks/`のフックのみ） |
+| シェルスクリプト | `shellcheck`（追跡中の`*.sh`・`*.bash`のみ） |
 
 ## 実装後の動作確認
 
@@ -89,7 +89,7 @@
 - **Trivy自身の版は固定しない**（`mtqg rule` `8c5d88cf`）。手元は`postCreate.sh`がaptの最新を入れ、CIは`aquasecurity/setup-trivy`の`version: latest`。手元とCIで版が食い違わないようにするため。落ちたら更新する
 - Trivyは脆弱性データベースの取得に通信が要る（devcontainerのBashサンドボックスを使う場合は下記「Bashサンドボックスの落とし穴」参照）
 - シェルスクリプトは最小限にする。込み入った処理はGoで書く
-- `make shellcheck`は`git ls-files '*.sh' '*.bash' '.githooks/*'`で追跡中のものを列挙してShellCheckにかける。git のフック（`.githooks/pre-commit`）は拡張子が無いので、ディレクトリで拾う
+- `make shellcheck`は`git ls-files '*.sh' '*.bash'`で追跡中のものを列挙してShellCheckにかける
 - `go get`で依存を足したら、必ずTrivyを通す。依存は原則Go標準ライブラリと`golang.org/x/`だけ（`CLAUDE.md`）
 - シェルスクリプトのコメント行を、行頭が小文字の`# shellcheck`で始まる文にしない（ShellCheckがインラインディレクティブとして誤解釈し、SC1072/SC1073でパースが止まる）
 - **`postCreate.sh`の中で`. /etc/os-release`をsourceしない。** ShellCheckのSC1091（追えない形で指定されたファイル）が情報の水準で報告され、終了コードが0でなくなる。ディストリビューションの版は`lsb_release -rs`で取る
