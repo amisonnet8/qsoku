@@ -46,8 +46,9 @@ docs-examples:
 race:
 	CGO_ENABLED=1 go test -race -count=1 ./...
 
+# --skip-version-check, --disable-telemetry: see the trivy line of qsokufile.
 trivy:
-	trivy fs --config trivy.yaml .
+	trivy fs --config trivy.yaml --skip-version-check --disable-telemetry .
 
 shellcheck:
 	git ls-files '*.sh' '*.bash' | xargs -r shellcheck

@@ -4,11 +4,18 @@
 
 このリポジトリは、mtqg（`github.com/amisonnet8/mtqg`）を使って開発の過程を記録する。mtqg自身はこのリポジトリのコードではなく、`.devcontainer/postCreate.sh`が`go install .../mtqg/cmd/mtqg@latest`で入れるバイナリをPATH越しに使う（mtqgがv1タグを公開したため、2026-09-29にコミット固定から`@latest`へ変更した）。VS Code拡張（`amisonnet8.mtqg`）は`devcontainer.json`の`extensions`から入る。
 
-**進捗管理の文書（PLAN.md相当）はこのリポジトリに無い**（`CLAUDE.md`「記録の使い分け」）。すべてmtqgの記録から拾う。
+**進捗管理の文書（PLAN.md相当）はこのリポジトリに無い**（`AGENTS.md`「記録の使い分け」）。すべてmtqgの記録から拾う。
 
 ## 記録者
 
-`.claude/settings.json`の`env`に`MTQG_AUTHOR_KIND=ai`・`MTQG_AUTHOR_NAME=claude-code`を設定済み。コマンドの前に明示しなくても、このリポジトリでのmtqgコマンドは記録者`ai`/`claude-code`になる。人間が記録するときだけ、`.claude/settings.json`の値を上書きするよう明示して呼ぶ（例：`MTQG_AUTHOR_KIND=human MTQG_AUTHOR_NAME=<名前> mtqg r add "..."`）。
+AIごとに記録者が決まる。入口によって決まり方が違う。
+
+| 入口 | 記録者の決まり方 | Claude Code | Codex |
+|---|---|---|---|
+| シェルの`mtqg` | 環境変数`MTQG_AUTHOR_KIND`・`MTQG_AUTHOR_NAME`（Claude Codeは`.claude/settings.json`の`env`、Codexは`.codex/config.toml`の`[shell_environment_policy.set]`） | `ai`/`claude-code` | `ai`/`codex` |
+| MCP（`mtqg mcp`） | MCPのクライアントが名乗った名前。**`MTQG_AUTHOR_*`は読まない**（mtqgの仕様） | `ai`/`claude-code` | `ai`/`codex-mcp-client` |
+
+Codexの記録者が入口で2つに分かれるのは受け入れている（2026-12-04、人間の判断。MCPのサーバーに`env`で`MTQG_AUTHOR_NAME`を渡しても効かない）。コマンドの前に明示しなくても、mtqgコマンドは上の記録者になる。人間がAIのシェルから記録するときだけ、環境変数を上書きするよう明示して呼ぶ（例：`MTQG_AUTHOR_KIND=human MTQG_AUTHOR_NAME=<名前> mtqg r add "..."`）。
 
 ## 何をどの種類で記録するか
 

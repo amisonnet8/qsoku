@@ -21,12 +21,13 @@ if has_shell pwsh && ! command -v pwsh >/dev/null 2>&1; then
 fi
 
 # make:        This repository's own build and test entry points (Makefile;
-#              CLAUDE.md: qsoku's development does not depend on qsoku).
+#              AGENTS.md: qsoku's development does not depend on qsoku).
 # wget, gnupg,
 # lsb-release: Adding the Trivy apt repository below.
 # gcc:         make race (CGO_ENABLED=1 go test -race) needs a C compiler.
 #              The container itself runs with CGO_ENABLED=0 (devcontainer.json).
-# jq:          Used by .claude/hooks/build.sh, .claude/hooks/crube-untracked.sh
+# jq:          Used by the hook scripts in .claude/hooks/ (shared by Claude Code
+#              and Codex: build.sh, crube-untracked.sh, changed-paths.sh)
 #              and the allowWrite block below; also for inspecting --json output.
 # ShellCheck:  Static analysis of tracked *.sh and *.bash files (make shellcheck).
 #              Comment lines must not start with the lowercase directive word,
@@ -104,12 +105,12 @@ go install golang.org/x/tools/cmd/goimports@latest
 # edit instead.
 go install ./cmd/qsoku
 
-# mtqg: memo/todo/qa/bug/glossary/rule journal (.mtqg/, CLAUDE.md, .mcp.json).
+# mtqg: memo/todo/qa/bug/glossary/rule journal (.mtqg/, AGENTS.md, .mcp.json, .codex/config.toml).
 go install github.com/amisonnet8/mtqg/cmd/mtqg@latest
 
 # crube: descriptions of this repository's files and directories in .crube/,
-# used by Claude Code through the crube MCP server of .mcp.json,
-# the CLI and the hook .claude/hooks/crube-untracked.sh
+# used by Claude Code and Codex through the crube MCP server (.mcp.json,
+# .codex/config.toml), the CLI and the hook .claude/hooks/crube-untracked.sh
 # (.claude/rules/crube-usage.md). @latest, like the tools above.
 go install github.com/amisonnet8/crube/cmd/crube@latest
 
@@ -139,7 +140,7 @@ if has_shell bash; then mkdir -p ~/.local/share/bash-completion/completions; fi
 
 # Wire up qsoku's shell integration (working-directory carry-back and
 # completion) in each shell, for this repository's qsokufile (the "sample" one at
-# the repository root -- CLAUDE.md, directory-structure.md; real development still
+# the repository root -- AGENTS.md, directory-structure.md; real development still
 # goes through make). This is for dogfooding and checking that the integration
 # itself actually works, not a replacement for make. Idempotent: skipped if already present, so
 # re-running postCreate.sh does not duplicate the line. The single quotes are

@@ -261,7 +261,7 @@ with.
 | *(other)* | Once `sh` starts running the entry's command, qsoku's own exit code stops applying: the command's exit code (0-255) is returned unchanged, including 128+*n* if it was killed by signal *n*. qsoku never substitutes its own value once the command has actually run. On Windows, whether a signal to `sh` surfaces this way is not yet confirmed on real hardware (tests are skipped there for now) |
 
 This mirrors mtqg's own convention (0 / 1 / 2) rather than inventing a
-separate scheme (see [CLAUDE.md](../../CLAUDE.md) "独自の決まりを増やさない").
+separate scheme (see [AGENTS.md](../../AGENTS.md) "独自の決まりを増やさない").
 Unlike `make`, which returns a fixed `2` for a failed recipe, qsoku is a thin
 wrapper: `qsoku test` in CI sees exactly the same exit code `go test` itself
 would have produced.

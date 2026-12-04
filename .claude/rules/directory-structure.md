@@ -2,13 +2,14 @@
 
 新しいファイルを追加する際は、どこに置くかをここで確かめる。**構成を変えたら、この文書も同じ変更の中で直す。**
 
-**このリポジトリの説明（`.crube/`）も保つ。** ファイル・ディレクトリを足す・動かす・消すときは、同じ変更の中で英語と日本語の説明を直し、コミットの前に両方の言語で`crube status --require all`を通す。やり方（MCPとCLI、`.crube/ignore`の保ち方）は`.claude/rules/crube-usage.md`
+**このリポジトリの説明（`.crube/`）も保つ。** ファイル・ディレクトリを足す・動かす・消すときは、同じ変更の中で英語と日本語の説明を直し、コミットの前に両方の言語で`crube status --require all --lang en`・`--lang ja`を通す。やり方（MCPとCLI、`.crube/ignore`の保ち方）は`.claude/rules/crube-usage.md`
 
 **◯は今あるもの、△はまだ無いもの**（実装しながら作る）。名前だけでは中身が分からないものに説明を添える。
 
 ```
 qsoku/
-◯ CLAUDE.md               プロジェクトルール（参照先の案内、mtqgでの記録の使い分け）
+◯ AGENTS.md               AIのルールの本体（Claude Code・Codexに共通。参照先の案内、mtqgでの記録の使い分け）
+◯ CLAUDE.md               `@AGENTS.md`を取り込み、Claude Codeだけのこと（権限・自動化）を書く
 ◯ LICENSE                 MIT
 ◯ .gitignore
 ◯ .gitattributes          `* text=auto eol=lf`（Windowsでの改行コード変換による誤検知を防ぐ）
@@ -25,7 +26,7 @@ qsoku/
 ◯ qsokufile                Makefileの主なターゲットを写した見本（`build`・`fmt`・`vet`・
                             `lint`・`test`・`check`・`e2e`・`docs-examples`・`race`・`trivy`・
                             `shellcheck`・`goreleaser-check`）。**このリポジトリ自身の開発には
-                            使わない**（実開発は引き続き`make`。CLAUDE.md・testing.md）。
+                            使わない**（実開発は引き続き`make`。AGENTS.md・testing.md）。
                             `test`は看板READMEのデモGIFが依存する`(cd //; go test ./...)`の
                             まま（Makefileの`unit`相当。名前がMakefile側のe2eターゲットと
                             ずれるため、そちらは`e2e`という名前にした）
@@ -129,19 +130,23 @@ qsoku/
 ◯ .claude/
 ◯ ├── settings.json         権限（deny/ask）・サンドボックス（ネットワーク許可ドメイン・
 ◯                            書き込み許可パス。2026-09-30、mtqg本体のsettings.jsonを参考に
-◯                            変更。CLAUDE.md「権限・自動化について」参照）・フックの設定。
-◯                            人間が管理する部分（permissions・sandbox・build.shの
-◯                            PostToolUse）に加え、`mtqg init --agent claude-code`
+◯                            変更。CLAUDE.md「権限・自動化」参照）・フックの設定。
+◯                            人間が管理する部分（permissions・sandbox・build.sh と
+◯                            crube-untracked.sh の PostToolUse）に加え、`mtqg init --agent claude-code`
 ◯                            （2026-09-25）が`env`（記録者の自動設定）・`SessionStart`／
 ◯                            `Stop`フック（`mtqg hook claude-code`。`mtqg context`の自動
 ◯                            読み込みと、記録漏れがあれば終了時に促す）を足した
 ◯ ├── rules/                 このファイルを含む、育てていくルール
-◯ ├── skills/                mutation-check：
-◯                            壊して確かめる手順と、変異の道具`mutants/`（別の Go モジュール）・
-◯                            仕様の変異の一覧`spec.txt`
-◯ └── hooks/                 build.sh：`Edit`・`Write`で`.go`・`go.mod`・`go.sum`を
-◯                            変えたあと`make build`する。crube-untracked.sh：Write のあとに
-◯                            未説明を知らせる
+◯ ├── skills/                `.agents/skills/`へのリンク
+◯ └── hooks/                 Claude Code と Codex に共通のフックのスクリプト。build.sh：
+◯                            `.go`・`go.mod`・`go.sum`を変えたあと`make build`する。
+◯                            crube-untracked.sh：ファイルを作ったあとに未説明を知らせる。
+◯                            changed-paths.sh：どちらのAIの入力も読む
+◯ .agents/skills/          Skill の本体（Claude Code・Codex に共通。Codex のサンドボックスでは書き込めない）。
+◯                            mutation-check：壊して確かめる手順と、変異の道具`mutants/`
+◯                            （別の Go モジュール）・仕様の変異の一覧`spec.txt`
+◯ .codex/                  Codex の設定（config.toml・hooks.json・rules/）。人間が管理する。
+◯                            プロジェクトを信頼したときだけ読まれる
 ```
 
 ## `docs/`の4つの違い（迷いやすいので明記）
@@ -164,7 +169,7 @@ qsoku/
 ## 各ファイル・ディレクトリの補足
 
 - **`tools/licenses/`**: 配布物に同梱する依存のライセンス文を集める（`.claude/rules/distribution.md`）。`go run ./tools/licenses <出力先> <main パッケージ>`。`TestRun`は`./cmd/qsoku`の一覧
-- **`.claude/skills/mutation-check/mutants/`**: 変異の道具。`go.mod`を持つ別のモジュールなので、`make check`（`./...`）の対象に入らない。変えたら、そのディレクトリで整形・vet・テストを通す（Skill の「気をつけること」）
+- **`.agents/skills/mutation-check/mutants/`**: 変異の道具。`go.mod`を持つ別のモジュールなので、`make check`（`./...`）の対象に入らない。変えたら、そのディレクトリで整形・vet・テストを通す（Skill の「気をつけること」）
 - **`.mcp.json`**: `mtqg mcp`（MCPサーバー）の配線。`mtqg init --agent claude-code`が書くものと同じ。その後ろに、crubeのMCPサーバー（`crube mcp --allow-write`。1つだけで、言語は道具の引数`lang`）を手で足している（`.claude/rules/crube-usage.md`）
 - **`.crube/`**: このリポジトリのファイルとディレクトリの説明（`.claude/rules/crube-usage.md`）。**コミットする**（`.gitignore`の`!/.crube/`）。`ignore`は`.gitignore`を手で写したもの（crube は`.gitignore`を読まない）
 - **`.devcontainer/devcontainer-lock.json`**: コンテナのビルドで自動で作られる。**コミットする**（この版のfeatureでテストなどが通った証明になる）。featureを新しくしたいときは、lockを消してビルドし直し、新しいlockをコミットする

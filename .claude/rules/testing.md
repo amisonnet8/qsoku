@@ -44,7 +44,7 @@
 
 ## 壊して確かめる（mutation-check）
 
-通るだけのテストは、効いているとは限らない。実装を1か所ずつ壊して、テストが落ちるかを見る。手順・道具（`mutants/`）・仕様の変異の一覧（`spec.txt`）は、Skill`mutation-check`（`.claude/skills/mutation-check/`）にある。生き残った変異は、握りつぶさずに読み、テストを足すか、同じ意味だと理由を書いて残す。
+通るだけのテストは、効いているとは限らない。実装を1か所ずつ壊して、テストが落ちるかを見る。手順・道具（`mutants/`）・仕様の変異の一覧（`spec.txt`）は、Skill`mutation-check`（`.agents/skills/mutation-check/`。Claude Codeは`.claude/skills/`のリンクから使う）にある。生き残った変異は、握りつぶさずに読み、テストを足すか、同じ意味だと理由を書いて残す。
 
 - **作業ツリーではなく、写しで壊す。** `$TMPDIR`に写しを作り（書き方は Skill の手順1）、その中で変異を入れる。作業ツリーをBashで書き換えると、戻し忘れの心配がある。足したテストは、写しへコピーしてから同じ変異をもう一度入れ、落ちることを確かめる
 - **パッケージ自身のテストで生き残ったものは、全テスト（`go test ./...`。e2eがあれば、それも含む）でもう一度回す。** CLIの出力の変異は、e2eが捕まえることが多い
@@ -67,7 +67,7 @@
 
 ## Windows対応（2026-09-27）
 
-- **qsokufileのコマンドはWindowsでも常に`sh`で実行する**（CLAUDE.md「実行は常にsh」を維持。Git for Windowsの`sh.exe`が`PATH`にある前提）。PowerShellは呼び出し元シェルとしてのみ対応する（`qsoku .shell pwsh`、`pwsh`＝PowerShell 7+を全OS共通で対応。Windows標準の旧PowerShell 5.1は検証しない）
+- **qsokufileのコマンドはWindowsでも常に`sh`で実行する**（AGENTS.md「実行は常にsh」を維持。Git for Windowsの`sh.exe`が`PATH`にある前提）。PowerShellは呼び出し元シェルとしてのみ対応する（`qsoku .shell pwsh`、`pwsh`＝PowerShell 7+を全OS共通で対応。Windows標準の旧PowerShell 5.1は検証しない）
 - 手元（Linux devcontainer）ではWindows実機の検証はできない。**Windows固有の変更はクロスコンパイル（`GOOS=windows go build ./...`）で構文・型チェックを行い、実際の動作確認はCIの`windows-latest`で行う**——手元での確認とCIでの確認は別物と考える
 
 ### Windowsでの落とし穴（実機CIで反復修正して分かったこと）
@@ -90,7 +90,7 @@
 - Trivyは脆弱性データベースの取得に通信が要る（devcontainerのBashサンドボックスを使う場合は下記「Bashサンドボックスの落とし穴」参照）
 - シェルスクリプトは最小限にする。込み入った処理はGoで書く
 - `make shellcheck`は`git ls-files '*.sh' '*.bash'`で追跡中のものを列挙してShellCheckにかける
-- `go get`で依存を足したら、必ずTrivyを通す。依存は原則Go標準ライブラリと`golang.org/x/`だけ（`CLAUDE.md`）
+- `go get`で依存を足したら、必ずTrivyを通す。依存は原則Go標準ライブラリと`golang.org/x/`だけ（`AGENTS.md`）
 - シェルスクリプトのコメント行を、行頭が小文字の`# shellcheck`で始まる文にしない（ShellCheckがインラインディレクティブとして誤解釈し、SC1072/SC1073でパースが止まる）
 - **`postCreate.sh`の中で`. /etc/os-release`をsourceしない。** ShellCheckのSC1091（追えない形で指定されたファイル）が情報の水準で報告され、終了コードが0でなくなる。ディストリビューションの版は`lsb_release -rs`で取る
 - `# shellcheck disable=…`は、`case`の枝の前には置けない（SC1124 のパースエラー）。`case`の文の前に置くと、全部の枝に効く
@@ -107,7 +107,7 @@
 
 ## Bashサンドボックスの落とし穴
 
-> devcontainer内でClaude Codeが実行するBashコマンドは、既定でOSレベルのサンドボックス（Linux bubblewrap）にかかる。`.claude/settings.json`の`sandbox`でファイルシステムの書き込み先とネットワーク接続先を許可リストで絞っている（2026-09-30導入）。**設定の経緯・判断は人間が持つ**（`CLAUDE.md`「権限・自動化について」）。ここは、その設定の下で`make check`・`make test`・`make trivy`・`make shellcheck`・`make goreleaser-check`を実際に動かして見つかった落とし穴の記録（一部はmtqg本体の同種の記録を参考にした。2026-10-01）。
+> devcontainer内でClaude Codeが実行するBashコマンドは、既定でOSレベルのサンドボックス（Linux bubblewrap）にかかる。`.claude/settings.json`の`sandbox`でファイルシステムの書き込み先とネットワーク接続先を許可リストで絞っている（2026-09-30導入）。**設定の経緯・判断は人間が持つ**（`CLAUDE.md`「権限・自動化（`.claude/settings.json`）」、`AGENTS.md`「権限と設定」）。Codexは`.codex/config.toml`の`permissions.project`で、同じ範囲を許可している。ここは、その設定の下で`make check`・`make test`・`make trivy`・`make shellcheck`・`make goreleaser-check`を実際に動かして見つかった落とし穴の記録（一部はmtqg本体の同種の記録を参考にした。2026-10-01）。
 
 - **Trivyの脆弱性DBの取得先は`ghcr.io`ではなく`mirror.gcr.io`（`mirror.gcr.io/aquasec/trivy-db:2`）。** 名前から`ghcr.io`（GitHub Container Registry）を許可すればよいと思い込むと`make trivy`が`sandbox_violations`で失敗する。`trivy --debug`の`--db-repository`既定値で実際の取得先を確認できる
 - **Trivyの脆弱性DBは`~/.cache/trivy`に書き込む。** `sandbox.filesystem.allowWrite`にこれが無いと、ネットワークを許可してもダウンロード後の書き込みで`read-only file system`になる（`make trivy`の初回失敗として実際に発生。`.devcontainer/postCreate.sh`が`settings.json`の`allowWrite`の全パスを事前に`mkdir -p`するので対策済み——サンドボックスの書き込み許可は、既存パスへのbindマウント式らしく、存在しないパスを新しく掘れないため）
@@ -116,11 +116,13 @@
 - **golangci-lintは、Goより古いと標準ライブラリを読めず、`typecheck`で落ちる**（`could not load export data … export data version 5 is greater than maximum supported version 4`）。golangci-lintは、自分が抱えるx/toolsの版までのexport dataしか読めない。コンテナのGoが新しいパッチ・版に上がると、固定した版（ビルド済みの`install.sh`の版も）が突然落ちる。**同じ版をコンテナのGoで作り直しても直らない**（実測）。そのため、版を固定せず`go install …/golangci-lint/v2/cmd/golangci-lint@latest`で入れる（`.devcontainer/postCreate.sh`、CIの`version: latest`）。Goが上がった直後で、対応するlintがまだ無いときは落ちたままになる。`make lint`が、このエラーを見つけたら更新のしかたを案内する（`Makefile`）。直し方は、`go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest`を動かす（`proxy.golang.org`と`storage.googleapis.com`への接続が要る）。固定しない代わりに、新しいlintの指摘で赤くなることがある（そのときは設定か指摘を直す）
 - **道具のリリースのタグが打たれた直後にコンテナを作り直すと、前の版が入ることがある**（srwr の v0.3.0 で起きた）。Go のモジュールプロキシは`@latest`の答えをしばらく覚えているので、`postCreate.sh`の`go install …@latest`が前の版を入れ、その版に無い補完も警告を出して飛ばす。作り直したら、新しく出た道具の`--version`を見る。古ければ`go install github.com/amisonnet8/<道具>/cmd/<道具>@<新しい版>`で入れ直し（`proxy.golang.org`・`sum.golang.org`・`storage.googleapis.com`への接続が要る）、補完は人間のターミナルで入れ直す（書き先がサンドボックスの外）
 - **golangci-lintのキャッシュは`~/.cache/golangci-lint`に書き込む。** `filesystem.allowWrite`にこれが無いと、`make lint`・`make check`が`Failed to persist facts to cache ... read-only file system`の警告を出す。結果（`0 issues`）と終了コードには影響せず、キャッシュが効かなくなるだけ
-- **`check.trivy.dev`への接続は、許可リストに無くても`make trivy`の結果・終了コードには影響しない。** Trivy自身のバージョン確認機能への接続で、`sandbox_violations`として拒否されるが、スキャン自体（脆弱性・ライセンスのレポート）は正常に完了する（qsoku側でも2026-10-23に確かめた。拒否されたまま、レポートが出て終了コード0）
+- **Trivyは、版の確認と利用状況の送信のため`check.trivy.dev`へつなぐ。`Makefile`・`qsokufile`の`trivy`は`--skip-version-check`・`--disable-telemetry`で、これを止めている。** Claude Codeのサンドボックスでは拒否されても警告だけでスキャンは終わるが、Codexのサンドボックスではそこで止まる（mtqg-vscodeで分かった。2026-12-04）。許可リストには足さない。`trivy`を直接打つときも、この2つを付ける
 - **許可リストに無いものに当たったら、自分で回り道を探し続けない。** `.claude/rules/working-with-human.md` 2章の形で、何をどこに足すかを短く頼む
 - **`git fetch`・`git pull`と`gh pr create`には`github.com`・`api.github.com`への許可が要る**
 - **`sudo`は、サンドボックスの中では承認しても失敗する。** サンドボックスのuidの付け替え（特権の無いユーザー名前空間）で、本来rootが持つファイルがnobodyの持ち物に見え、`sudo`自身の所有者の確認に落ちる。`sudo`が要るときは、人間のターミナルで動かすよう頼む（`.claude/rules/working-with-human.md` 2章）
 - **作業ディレクトリ直下に`.bashrc`・`.gitconfig`・`.claude/agents`などのダミーファイルが`git status`の未追跡ファイルとして現れることがある。** `ls -la`で見ると`/dev/null`相当のキャラクタデバイス（`crw-rw-rw-`）で、本来ホームディレクトリ側を指すはずのサンドボックスの書き込み保護パスが、作業ディレクトリ基準で解決されてしまったものと見られる。中身は空。`.gitignore`のドットエントリのホワイトリスト（`/.*`を無視して追跡中のものだけ`!`で戻す、2026-10-01）で`git status`には出なくなった。**新しく追跡するドットファイル・ドットディレクトリを足すときは、`.gitignore`に`!`行を足すこと**（足し忘れると`git add`が無視される）。qsoku・mtqgの実装のどちらにも起因しない、サンドボックス機構側の挙動
+- **Codexは、`.codex/config.toml`を起動したときにだけ読む。** 設定に書き込み先を足しても、それより前から起動していたCodexには効かず、`read-only file system`になる（mtqgで、`~/.cache/go-build`に書けず`qsoku check`が止まった。2026-12-04）。設定やフックの信頼を変えたら、Codexを起動し直す
+- **Codexのサンドボックスは、本物の`/tmp`に空のディレクトリ`.git`・`.agents`・`.codex`・`.aws`を作り、Codexを止めても残る**（mtqgで分かった。2026-12-04）。**git自身は、空の`.git`をリポジトリと認めない**（`/tmp`の下で`git rev-parse --show-toplevel`は`not a git repository`）。**困るのは、`.git`があるかだけを見るもの**で、`/tmp`の下の一時ディレクトリ（`t.TempDir()`）を「gitのリポジトリの中」とみなし、**Claude Codeでも**単体テストが落ちる。Goのビルドは`.git`を見つけるとgitの情報を入れようとしてgitを呼び、gitに断られて`error obtaining VCS status: exit status 128`で失敗する（`tools/licenses`のテスト。Codexのシェルは`GOFLAGS=-buildvcs=false`なので、Codexでは起きない。2026-12-04に手元で再現）。`.git`があるかを見てリポジトリのルートを決めるコードの、リポジトリの外を想定したテストも落ちる（`git rev-parse`に聞くコードは落ちない）。Claude Codeのサンドボックスは`/tmp`に書けないので消せない。**単体テストがこの形で落ちたら`ls -d /tmp/.git`で確かめ、人間に`rmdir /tmp/.git /tmp/.agents /tmp/.codex /tmp/.aws`を頼む**（空のディレクトリだけを消す）。Codexを動かすと、またできる
 
 ## GitHub Actions CIの落とし穴
 

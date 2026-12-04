@@ -4,7 +4,7 @@
 # Install with (in $PROFILE):  Invoke-Expression (& qsoku .shell pwsh | Out-String)
 #
 # pwsh is only ever the *caller's* shell here: qsokufile commands themselves
-# always run under sh (CLAUDE.md "実行は常にsh"), on every OS including
+# always run under sh (AGENTS.md "実行は常にsh"), on every OS including
 # Windows (where that means sh.exe from Git for Windows on PATH).
 
 function qsoku {

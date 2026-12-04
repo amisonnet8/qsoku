@@ -26,7 +26,7 @@ var shellFiles = map[string]string{ //nolint:gosec // G101 false positive: "pwsh
 // runShell implements "qsoku .shell <shell>" (docs/reference/cli.md
 // "Management commands"): prints that shell's integration and completion
 // script, to eval. "pwsh" is PowerShell (7+, cross-platform); it is not
-// where qsokufile commands run (that is always sh -- CLAUDE.md), only the
+// where qsokufile commands run (that is always sh -- AGENTS.md), only the
 // caller's own shell.
 func runShell(args []string, stdout, stderr io.Writer) int {
 	if len(args) != 1 {
